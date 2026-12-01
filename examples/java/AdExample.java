@@ -14,7 +14,7 @@ public class AdExample {
     }
 
     public static void main(String[] args) throws Exception {
-        String query = "query=" + enc("https://www.olx.pl/d/oferta/apple-iphone-17-pro-256-gb-nowy-szczecin-zaplombowany-karta-sim-ul-baluki-4-szczecin-CID99-ID18Acsd.html");
+        String query = "query=" + enc("https://sp.olx.com.br/grande-campinas/games/consoles-de-video-game/playstation-2-fat-destrav-lindo-leitor-novo-1553134354");
 
         HttpRequest request = HttpRequest.newBuilder()
             .uri(URI.create("https://api.piloterr.com/v2/olx/ad?" + query))

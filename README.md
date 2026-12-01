@@ -8,23 +8,20 @@
 
 The **Piloterr OLX Scraper API** lets you extract public data from OLX as **clean, structured JSON** — no proxies, headless browsers or HTML parsing to maintain. Endpoints available in production:
 
-- **OLX Ad API** — Read one OLX ad from its id or URL.
-- **OLX Product API** — Read one OLX ad from its id or URL.
-- **OLX Search API** — Search OLX Brazil classifieds by keyword and get title, price, location, seller type, and condition as structured JSON in real time.
+- **OLX Ad API** — Read one OLX ad from its URL, including OLX Brazil.
+- **OLX Search API** — Search OLX by keyword in Brazil or seven other countries.
 
 Use it for listing monitoring, price benchmarks, stock sourcing or market analytics on second-hand and vehicle marketplaces.
 
 | Endpoint | Path | Credits | What you get |
 |---|---|---|---|
-| [OLX Ad API](#olx-ad-api) | `/v2/olx/ad` | 1 | Read one OLX ad from its id or URL. You get the asking price, the city, and the seller name. |
-| [OLX Product API](#olx-product-api) | `/v2/olx/product` | 1 | Read one OLX ad from its id or URL. You get the asking price, the city, and the seller name. |
-| [OLX Search API](#olx-search-api) | `/v2/olx/search` | 1 | Search OLX Brazil classifieds by keyword and get title, price, location, seller type, and condition as structured JSON in real time. |
+| [OLX Ad API](#olx-ad-api) | `/v2/olx/ad` | 1 | Read one OLX ad from its URL, including OLX Brazil. You get the price, the location, the seller, the attributes, and the Entrega Fácil and online payment flags. |
+| [OLX Search API](#olx-search-api) | `/v2/olx/search` | 1 | Search OLX by keyword in Brazil or seven other countries. Set region=br for OLX Brazil in reais, sort by newest, filter by price, Entrega Fácil or online payment. Region defaults to Poland. |
 
 ## Table of contents
 
 - [How it works](#how-it-works)
 - [OLX Ad API](#olx-ad-api)
-- [OLX Product API](#olx-product-api)
 - [OLX Search API](#olx-search-api)
 - [Code examples in other languages](#code-examples-in-other-languages)
 - [Practical use cases](#practical-use-cases)
@@ -50,7 +47,7 @@ pip install requests        # Python
 
 ## OLX Ad API
 
-Read one OLX ad from its id or URL. You get the asking price, the city, and the seller name.
+Read one OLX ad from its URL, including OLX Brazil. You get the price, the location, the seller, the attributes, and the Entrega Fácil and online payment flags.
 
 `GET | POST https://api.piloterr.com/v2/olx/ad` · **1 credit per request** · [Full reference](https://app.piloterr.com/openapi)
 
@@ -59,7 +56,7 @@ Read one OLX ad from its id or URL. You get the asking price, the city, and the 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `query` | string | ✅ | OLX listing URL. |
-| `region` | string | — | Ignored when query is a full URL. The host selects the country. |
+| `region` | string | — | Ignored when query is a full URL. The host selects the country, for example `br` for olx.com.br. |
 | `return_page_source` | boolean | — | When true, return raw HTML. |
 
 ### Python example
@@ -73,7 +70,7 @@ response = requests.get(
     "https://api.piloterr.com/v2/olx/ad",
     headers={"x-api-key": os.environ["PILOTERR_API_KEY"]},
     params={
-        "query": "https://www.olx.pl/d/oferta/apple-iphone-17-pro-256-gb-nowy-szczecin-zaplombowany-karta-sim-ul-baluki-4-szczecin-CID99-ID18Acsd.html",
+        "query": "https://sp.olx.com.br/grande-campinas/games/consoles-de-video-game/playstation-2-fat-destrav-lindo-leitor-novo-1553134354",
     },
     timeout=120,
 )
@@ -94,19 +91,20 @@ type OlxAd = {
   title?: string;
   images?: string[];
   region?: string;
-  status?: string;
+  status?: unknown;
   currency?: string;
-  latitude?: number;
+  latitude?: unknown;
   location?: {
     city?: string;
     region?: string;
     district?: string;
   };
   condition?: string;
-  longitude?: number;
+  longitude?: unknown;
+  old_price?: number;
   seller_id?: number;
   created_at?: string;
-  negotiable?: boolean;
+  negotiable?: unknown;
   parameters?: {
     name?: string;
     value?: string;
@@ -120,11 +118,12 @@ type OlxAd = {
   is_promoted?: boolean;
   seller_name?: string;
   refreshed_at?: string;
-  price_display?: string;
+  free_shipping?: boolean;
+  [key: string]: unknown;
 };
 
 const params = new URLSearchParams({
-  "query": "https://www.olx.pl/d/oferta/apple-iphone-17-pro-256-gb-nowy-szczecin-zaplombowany-karta-sim-ul-baluki-4-szczecin-CID99-ID18Acsd.html",
+  "query": "https://sp.olx.com.br/grande-campinas/games/consoles-de-video-game/playstation-2-fat-destrav-lindo-leitor-novo-1553134354",
 });
 
 const response = await fetch(`https://api.piloterr.com/v2/olx/ad?${params}`, {
@@ -145,7 +144,7 @@ POST https://api.piloterr.com/v2/olx/ad
 x-api-key: YOUR_API_KEY
 Content-Type: application/json
 
-{"query": "https://www.olx.pl/d/oferta/apple-iphone-17-pro-256-gb-nowy-szczecin-zaplombowany-karta-sim-ul-baluki-4-szczecin-CID99-ID18Acsd.html"}
+{"query": "https://sp.olx.com.br/grande-campinas/games/consoles-de-video-game/playstation-2-fat-destrav-lindo-leitor-novo-1553134354"}
 ```
 </details>
 
@@ -155,55 +154,55 @@ Example response from the API reference, abridged — real values depend on the 
 
 ```json
 {
-  "id": 1042971205,
-  "url": "https://www.olx.pl/d/oferta/apple-iphone-17-pro-256-gb-nowy-szczecin-zaplombowany-karta-sim-ul-baluki-4-szczecin-CID99-ID18Acsd.html",
-  "image": "https://ireland.apollo.olxcdn.com:443/v1/files/u7efs2w88qtt-PL/image;s=3024x4032",
-  "price": 4999,
-  "title": "Apple iPhone 17 Pro 256 Gb NOWY Szczecin Zaplombowany Karta sim | ul. Bałuki 4 Szczecin",
+  "id": 1553134354,
+  "url": "https://sp.olx.com.br/grande-campinas/games/consoles-de-video-game/playstation-2-fat-destrav-lindo-leitor-novo-1553134354",
+  "image": "https://img.olx.com.br/images/31/310688228456706.jpg",
+  "price": 990,
+  "title": "PlayStation 2 Fat destrav lindo, leitor NOVO",
   "images": [
-    "https://ireland.apollo.olxcdn.com:443/v1/files/u7efs2w88qtt-PL/image;s=3024x4032",
-    "https://ireland.apollo.olxcdn.com:443/v1/files/dcr4lxvv6iy5-PL/image;s=1254x1254"
+    "https://img.olx.com.br/images/31/310688228456706.jpg"
   ],
-  "region": "pl",
-  "status": "active",
-  "currency": "PLN",
-  "latitude": 53.43138,
+  "region": "br",
+  "status": null,
+  "currency": "BRL",
+  "latitude": null,
   "location": {
-    "city": "Szczecin",
-    "region": "Zachodniopomorskie",
-    "district": "Centrum"
+    "city": "Indaiatuba",
+    "region": "SP",
+    "district": "Jardim Morada do Sol"
   },
-  "condition": "Nowe",
-  "longitude": 14.54948,
-  "seller_id": 25081589,
-  "created_at": "2025-12-06T18:02:46+01:00",
-  "negotiable": false,
+  "condition": "Usado - Excelente",
+  "longitude": null,
+  "old_price": 1090,
+  "seller_id": 9807743,
+  "created_at": "2026-11-15T16:27:49+00:00",
+  "negotiable": null,
   "parameters": [
     {
-      "name": "Stan",
-      "value": "Nowe"
+      "name": "Marca do Console",
+      "value": "Sony"
     },
     {
-      "name": "Model telefonu",
-      "value": "iPhone 17 Pro"
+      "name": "Modelo",
+      "value": "Playstation 2"
     }
   ],
   "breadcrumbs": [
     {
-      "url": "https://www.olx.pl/",
-      "name": "Strona główna"
+      "url": "https://www.olx.com.br/estado-sp",
+      "name": "São Paulo"
     },
     {
-      "url": "https://www.olx.pl/elektronika/",
-      "name": "Elektronika"
+      "url": "https://www.olx.com.br/estado-sp/grande-campinas",
+      "name": "Grande Campinas"
     }
   ],
-  "description": "Apple iPhone 17 Pro 256 GB – , oryginalny produkt Apple Prezentowany telefon to w 100% oryginalny produkt firmy Apple. Urządzenie jest no…",
-  "is_business": true,
-  "is_promoted": true,
+  "description": "Aparelho sem riscos, gaveta abre na primeira, leitor novo.",
+  "is_business": false,
+  "is_promoted": false,
   "seller_name": "example",
-  "refreshed_at": "2026-10-14T22:54:22+02:00",
-  "price_display": "4 999 zł"
+  "refreshed_at": "2026-11-15T16:27:49+00:00",
+  "free_shipping": true
 }
 ```
 
@@ -218,225 +217,28 @@ Example response from the API reference, abridged — real values depend on the 
 | `title` | string |  |
 | `images` | string[] |  |
 | `region` | string |  |
-| `status` | string |  |
+| `status` | object |  |
 | `currency` | string |  |
-| `latitude` | number |  |
+| `latitude` | object |  |
 | `location` | object |  |
 | `location.city` | string |  |
 | `location.region` | string |  |
 | `location.district` | string |  |
 | `condition` | string |  |
-| `longitude` | number |  |
+| `longitude` | object |  |
+| `old_price` | integer |  |
 | `seller_id` | integer |  |
 | `created_at` | string |  |
-| `negotiable` | boolean |  |
+| `negotiable` | object |  |
 | `parameters[]` | object[] |  |
 | `parameters[].name` | string |  |
 | `parameters[].value` | string |  |
 | `breadcrumbs[]` | object[] |  |
 | `breadcrumbs[].url` | string |  |
-| `breadcrumbs[].name` | string |  |
-
-## OLX Product API
-
-Read one OLX ad from its id or URL. You get the asking price, the city, and the seller name.
-
-`GET | POST https://api.piloterr.com/v2/olx/product` · **1 credit per request** · [Full reference](https://app.piloterr.com/openapi)
-
-### Request parameters
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `query` | string | ✅ | Full URL of the OLX listing page to retrieve. Must be a valid olx.com.br listing URL. **Example 1:** |
-
-### Python example
-
-```python
-import json
-import os
-import requests
-
-response = requests.get(
-    "https://api.piloterr.com/v2/olx/product",
-    headers={"x-api-key": os.environ["PILOTERR_API_KEY"]},
-    params={
-        "query": "https://www.olx.com.br/eletronicos-e-celulares/celulares-e-smartphones/iphone-14-128gb-como-novo-IDJ4mBb.html",
-    },
-    timeout=120,
-)
-response.raise_for_status()
-data = response.json()
-
-print(json.dumps(data, indent=2, ensure_ascii=False)[:2000])
-```
-
-### TypeScript example
-
-```typescript
-type OlxProduct = {
-  id?: string;
-  url?: string;
-  price?: number;
-  title?: string;
-  views?: number;
-  images?: string[];
-  seller?: {
-    id?: string;
-    name?: string;
-    type?: string;
-    total_ads?: number;
-    profile_url?: string;
-    member_since?: string;
-  };
-  status?: string;
-  payment?: {
-    installments?: {
-      amount?: number;
-      quantity?: number;
-    };
-    free_shipping?: boolean;
-    online_payment?: boolean;
-  };
-  category?: string;
-  location?: {
-    lat?: number;
-    lng?: number;
-    city?: string;
-    state?: string;
-    neighborhood?: string;
-  };
-  condition?: string;
-  thumbnail?: string;
-  attributes?: {
-    label?: string;
-    value?: string;
-  }[];
-  updated_at?: string;
-  category_id?: string;
-  description?: string;
-  published_at?: string;
-  original_price?: number;
-};
-
-const params = new URLSearchParams({
-  "query": "https://www.olx.com.br/eletronicos-e-celulares/celulares-e-smartphones/iphone-14-128gb-como-novo-IDJ4mBb.html",
-});
-
-const response = await fetch(`https://api.piloterr.com/v2/olx/product?${params}`, {
-  headers: { "x-api-key": process.env.PILOTERR_API_KEY! },
-});
-if (!response.ok) throw new Error(`Piloterr error ${response.status}: ${await response.text()}`);
-
-const data = (await response.json()) as OlxProduct;
-
-console.log(JSON.stringify(data, null, 2).slice(0, 2000));
-```
-
-<details>
-<summary><b>POST variant</b></summary>
-
-```http
-POST https://api.piloterr.com/v2/olx/product
-x-api-key: YOUR_API_KEY
-Content-Type: application/json
-
-{"query": "https://www.olx.com.br/eletronicos-e-celulares/celulares-e-smartphones/iphone-14-128gb-como-novo-IDJ4mBb.html"}
-```
-</details>
-
-### Output example
-
-Example response from the API reference, abridged — real values depend on the page you scrape.
-
-```json
-{
-  "id": "902901124",
-  "url": "https://www.olx.com.br/eletronicos-e-celulares/celulares-e-smartphones/iphone-14-128gb-como-novo-IDJ4mBb.html",
-  "price": 3200,
-  "title": "iPhone 14 128GB Como Novo",
-  "views": 847,
-  "images": [
-    "https://img.olx.com.br/images/902901124_1.jpg",
-    "https://img.olx.com.br/images/902901124_2.jpg"
-  ],
-  "seller": {
-    "id": "example",
-    "name": "example",
-    "type": "example",
-    "total_ads": 0,
-    "profile_url": "example",
-    "member_since": "example"
-  },
-  "status": "active",
-  "payment": {
-    "installments": {
-      "amount": 1066.67,
-      "quantity": 3
-    },
-    "free_shipping": false,
-    "online_payment": true
-  },
-  "category": "Celulares e Smartphones",
-  "location": {
-    "lat": -23.5629,
-    "lng": -46.6861,
-    "city": "São Paulo",
-    "state": "SP",
-    "neighborhood": "Pinheiros"
-  },
-  "condition": "usado",
-  "thumbnail": "https://img.olx.com.br/images/902901124_1_thumb.jpg",
-  "attributes": [
-    {
-      "label": "Marca",
-      "value": "Apple"
-    },
-    {
-      "label": "Modelo",
-      "value": "iPhone 14"
-    }
-  ],
-  "updated_at": "2026-04-30T09:10:00.000Z",
-  "category_id": "3486",
-  "description": "Vendo iPhone 14 128GB na cor preta, em ótimo estado de conservação. Sem arranhões, bateria com 89% de saúde. Acompanha caixa original, ca…",
-  "published_at": "2026-04-29T14:35:00.000Z",
-  "original_price": 3800
-}
-```
-
-### Response fields
-
-| Field | Type | Description |
-|---|---|---|
-| `id` | string |  |
-| `url` | string |  |
-| `price` | integer |  |
-| `title` | string |  |
-| `views` | integer |  |
-| `images` | string[] |  |
-| `seller` | object |  |
-| `seller.id` | string |  |
-| `seller.name` | string |  |
-| `seller.type` | string |  |
-| `seller.total_ads` | integer |  |
-| `seller.profile_url` | string |  |
-| `seller.member_since` | string |  |
-| `status` | string |  |
-| `payment` | object |  |
-| `payment.installments` | object |  |
-| `payment.free_shipping` | boolean |  |
-| `payment.online_payment` | boolean |  |
-| `category` | string |  |
-| `location` | object |  |
-| `location.lat` | number |  |
-| `location.lng` | number |  |
-| `location.city` | string |  |
-| `location.state` | string |  |
-| `location.neighborhood` | string |  |
 
 ## OLX Search API
 
-Search OLX Brazil classifieds by keyword and get title, price, location, seller type, and condition as structured JSON in real time.
+Search OLX by keyword in Brazil or seven other countries. Set region=br for OLX Brazil in reais, sort by newest, filter by price, Entrega Fácil or online payment. Region defaults to Poland.
 
 `GET | POST https://api.piloterr.com/v2/olx/search` · **1 credit per request** · [Full reference](https://app.piloterr.com/openapi)
 
@@ -444,15 +246,14 @@ Search OLX Brazil classifieds by keyword and get title, price, location, seller 
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| `query` | string | ✅ | Search keyword or phrase, as you would type it in the OLX search bar. Supports Portuguese terms for Brazilian inventory. |
-| `category` | string | — | OLX category slug to restrict results to a specific vertical. Common values: |
-| `state` | string | — | Brazilian state abbreviation to filter results geographically. |
-| `city` | string | — | City slug to narrow results to a specific municipality. Use lowercase with hyphens. |
-| `min_price` | number | — | Minimum listing price in BRL. |
-| `max_price` | number | — | Maximum listing price in BRL. |
-| `seller_type` | string | — | Filter by seller type. |
-| `sort` | string | — | Sort order for results. |
-| `page` | number | — | Page number for paginated results. **Default: 1.** |
+| `query` | string | ✅ | Keyword or OLX search URL. |
+| `region` | string | — | Country code. Default `pl`. Ignored when query is a full URL. |
+| `page` | number | — | Page number from 1. Page 2 does not repeat page 1 listing ids. |
+| `benefit` | string | — | OLX Brazil only. Keep listings with one OLX Guarantee benefit. One value at a time. |
+| `sort` | string | — | Order of the results. `newest` puts the latest listings first. Empty keeps the OLX relevance order. |
+| `min_price` | number | — | Lowest price in the local currency. OLX Brazil filters whole reais, so decimals round down. |
+| `max_price` | number | — | Highest price in the local currency. OLX Brazil filters whole reais, so decimals round up. Must not be below `min_price`. |
+| `return_page_source` | boolean | — | When true, return raw HTML. |
 
 ### Python example
 
@@ -465,7 +266,7 @@ response = requests.get(
     "https://api.piloterr.com/v2/olx/search",
     headers={"x-api-key": os.environ["PILOTERR_API_KEY"]},
     params={
-        "query": "iphone 14",
+        "query": "playstation 2",
     },
     timeout=120,
 )
@@ -479,37 +280,41 @@ print(json.dumps(data, indent=2, ensure_ascii=False)[:2000])
 
 ```typescript
 type OlxSearch = {
-  page?: number;
   results?: {
-    id?: string;
+    id?: number;
     url?: string;
+    image?: string;
     price?: number;
     title?: string;
-    images?: string[];
-    category?: string;
-    featured?: boolean;
+    region?: string;
+    currency?: string;
     location?: {
       city?: string;
-      state?: string;
+      region?: string;
+      district?: string;
     };
     condition?: string;
-    thumbnail?: string;
-    category_id?: string;
-    seller_type?: string;
-    installments?: {
-      amount?: number;
-      quantity?: number;
-    };
-    published_at?: string;
+    old_price?: number;
+    created_at?: string;
+    negotiable?: unknown;
+    is_business?: boolean;
+    is_promoted?: boolean;
     free_shipping?: boolean;
-    original_price?: number;
+    price_display?: string;
+    delivery_enabled?: boolean;
+    online_payment_enabled?: boolean;
   }[];
-  total_results?: number;
-  results_per_page?: number;
+  pagination?: {
+    next?: string;
+    page?: number;
+    per_page?: number;
+    total_pages?: number;
+    total_results?: number;
+  };
 };
 
 const params = new URLSearchParams({
-  "query": "iphone 14",
+  "query": "playstation 2",
 });
 
 const response = await fetch(`https://api.piloterr.com/v2/olx/search?${params}`, {
@@ -530,7 +335,7 @@ POST https://api.piloterr.com/v2/olx/search
 x-api-key: YOUR_API_KEY
 Content-Type: application/json
 
-{"query": "iphone 14"}
+{"query": "playstation 2"}
 ```
 </details>
 
@@ -540,65 +345,39 @@ Example response from the API reference, abridged — real values depend on the 
 
 ```json
 {
-  "page": 1,
   "results": [
     {
-      "id": "902901124",
-      "url": "https://www.olx.com.br/eletronicos-e-celulares/celulares-e-smartphones/iphone-14-128gb-como-novo-IDJ4mBb.html",
-      "price": 3200,
-      "title": "iPhone 14 128GB Como Novo",
-      "images": [
-        "https://img.olx.com.br/images/902901124_1.jpg",
-        "https://img.olx.com.br/images/902901124_2.jpg"
-      ],
-      "category": "Celulares e Smartphones",
-      "featured": false,
+      "id": 1553134354,
+      "url": "https://sp.olx.com.br/grande-campinas/games/consoles-de-video-game/playstation-2-fat-destrav-lindo-leitor-novo-1553134354",
+      "image": "https://img.olx.com.br/images/31/310688228456706.jpg",
+      "price": 990,
+      "title": "PlayStation 2 Fat destrav lindo, leitor NOVO",
+      "region": "br",
+      "currency": "BRL",
       "location": {
-        "city": "São Paulo",
-        "state": "SP"
+        "city": "Indaiatuba",
+        "region": "SP",
+        "district": "Jardim Morada do Sol"
       },
-      "condition": "usado",
-      "thumbnail": "https://img.olx.com.br/images/902901124_1_thumb.jpg",
-      "category_id": "3486",
-      "seller_type": "particular",
-      "installments": {
-        "amount": 1066.67,
-        "quantity": 3
-      },
-      "published_at": "2026-04-29T14:35:00.000Z",
-      "free_shipping": false,
-      "original_price": 3800
-    },
-    {
-      "id": "893412874",
-      "url": "https://www.olx.com.br/iphone-14-pro-256gb-roxo-lacrado-IDJ2kPr.html",
-      "price": 4900,
-      "title": "iPhone 14 Pro 256GB Roxo Lacrado",
-      "images": [
-        "https://img.olx.com.br/images/893412874_1.jpg",
-        "https://img.olx.com.br/images/893412874_2.jpg"
-      ],
-      "category": "Celulares e Smartphones",
-      "featured": true,
-      "location": {
-        "city": "Rio de Janeiro",
-        "state": "RJ"
-      },
-      "condition": "novo",
-      "thumbnail": "https://img.olx.com.br/images/893412874_1_thumb.jpg",
-      "category_id": "3486",
-      "seller_type": "profissional",
-      "installments": {
-        "amount": 490,
-        "quantity": 10
-      },
-      "published_at": "2026-04-29T10:12:00.000Z",
+      "condition": "Usado - Excelente",
+      "old_price": 1090,
+      "created_at": "2026-11-15T16:27:49+00:00",
+      "negotiable": null,
+      "is_business": false,
+      "is_promoted": false,
       "free_shipping": true,
-      "original_price": null
+      "price_display": "R$ 990",
+      "delivery_enabled": true,
+      "online_payment_enabled": true
     }
   ],
-  "total_results": 8432,
-  "results_per_page": 25
+  "pagination": {
+    "next": "https://www.olx.com.br/brasil?q=PlayStation+2&o=2",
+    "page": 1,
+    "per_page": 50,
+    "total_pages": 100,
+    "total_results": 5902
+  }
 }
 ```
 
@@ -606,40 +385,45 @@ Example response from the API reference, abridged — real values depend on the 
 
 | Field | Type | Description |
 |---|---|---|
-| `page` | integer |  |
 | `results[]` | object[] |  |
-| `results[].id` | string |  |
+| `results[].id` | integer |  |
 | `results[].url` | string |  |
+| `results[].image` | string |  |
 | `results[].price` | integer |  |
 | `results[].title` | string |  |
-| `results[].images` | string[] |  |
-| `results[].category` | string |  |
-| `results[].featured` | boolean |  |
+| `results[].region` | string |  |
+| `results[].currency` | string |  |
 | `results[].location` | object |  |
 | `results[].condition` | string |  |
-| `results[].thumbnail` | string |  |
-| `results[].category_id` | string |  |
-| `results[].seller_type` | string |  |
-| `results[].installments` | object |  |
-| `results[].published_at` | string |  |
+| `results[].old_price` | integer |  |
+| `results[].created_at` | string |  |
+| `results[].negotiable` | object |  |
+| `results[].is_business` | boolean |  |
+| `results[].is_promoted` | boolean |  |
 | `results[].free_shipping` | boolean |  |
-| `results[].original_price` | integer |  |
-| `total_results` | integer |  |
-| `results_per_page` | integer |  |
+| `results[].price_display` | string |  |
+| `results[].delivery_enabled` | boolean |  |
+| `results[].online_payment_enabled` | boolean |  |
+| `pagination` | object |  |
+| `pagination.next` | string |  |
+| `pagination.page` | integer |  |
+| `pagination.per_page` | integer |  |
+| `pagination.total_pages` | integer |  |
+| `pagination.total_results` | integer |  |
 
 ## Code examples in other languages
 
 Ready-to-run examples live in the [`examples/`](examples) folder. Each one reads your key from the `PILOTERR_API_KEY` environment variable.
 
-| Language | Ad | Product | Search |
-|---|---|---|---|
-| cURL (Bash) | [`ad`](examples/curl/ad.sh) | [`product`](examples/curl/product.sh) | [`search`](examples/curl/search.sh) |
-| PHP | [`ad`](examples/php/ad.php) | [`product`](examples/php/product.php) | [`search`](examples/php/search.php) |
-| C# | [`ad`](examples/csharp/Ad.cs) | [`product`](examples/csharp/Product.cs) | [`search`](examples/csharp/Search.cs) |
-| Go | [`ad`](examples/go/ad.go) | [`product`](examples/go/product.go) | [`search`](examples/go/search.go) |
-| Java | [`ad`](examples/java/AdExample.java) | [`product`](examples/java/ProductExample.java) | [`search`](examples/java/SearchExample.java) |
-| Ruby | [`ad`](examples/ruby/ad.rb) | [`product`](examples/ruby/product.rb) | [`search`](examples/ruby/search.rb) |
-| Node.js | [`ad`](examples/nodejs/ad.mjs) | [`product`](examples/nodejs/product.mjs) | [`search`](examples/nodejs/search.mjs) |
+| Language | Ad | Search |
+|---|---|---|
+| cURL (Bash) | [`ad`](examples/curl/ad.sh) | [`search`](examples/curl/search.sh) |
+| PHP | [`ad`](examples/php/ad.php) | [`search`](examples/php/search.php) |
+| C# | [`ad`](examples/csharp/Ad.cs) | [`search`](examples/csharp/Search.cs) |
+| Go | [`ad`](examples/go/ad.go) | [`search`](examples/go/search.go) |
+| Java | [`ad`](examples/java/AdExample.java) | [`search`](examples/java/SearchExample.java) |
+| Ruby | [`ad`](examples/ruby/ad.rb) | [`search`](examples/ruby/search.rb) |
+| Node.js | [`ad`](examples/nodejs/ad.mjs) | [`search`](examples/nodejs/search.mjs) |
 
 ## Practical use cases
 
@@ -669,11 +453,11 @@ No. Piloterr handles rendering, proxy rotation and retries on its side. You only
 
 ### How much does a request cost?
 
-Credits per call: `/v2/olx/ad` **1**, `/v2/olx/product` **1**, `/v2/olx/search` **1**. See the [Piloterr website](https://www.piloterr.com) for plans.
+Credits per call: `/v2/olx/ad` **1**, `/v2/olx/search` **1**. See the [Piloterr website](https://www.piloterr.com) for plans.
 
 ### What data does the OLX API return?
 
-Each endpoint returns structured JSON: **OLX Ad** — `id`, `url`, `image`, `price`, `title`, `images`; **OLX Product** — `id`, `url`, `price`, `title`, `views`, `images`; **OLX Search** — `page`, `results[]`, `results[].id`, `results[].url`, `results[].price`, `results[].title`.
+Each endpoint returns structured JSON: **OLX Ad** — `id`, `url`, `image`, `price`, `title`, `images`; **OLX Search** — `results[]`, `results[].id`, `results[].url`, `results[].image`, `results[].price`, `results[].title`.
 
 ### How do I paginate OLX results?
 

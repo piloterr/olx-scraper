@@ -3,7 +3,7 @@
 // Usage: PILOTERR_API_KEY=your-key php search.php
 
 $params = http_build_query([
-    'query' => 'iphone 14',
+    'query' => 'playstation 2',
 ]);
 
 $ch = curl_init('https://api.piloterr.com/v2/olx/search?' . $params);
